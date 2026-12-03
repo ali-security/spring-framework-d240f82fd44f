@@ -1179,4 +1179,100 @@ class UriComponentsBuilderTests {
 		assertThat(UriComponentsBuilder.fromUriString("/path?q={asa}asa").toUriString()).isEqualTo("/path?q=%7Basa%7Dasa");
 	}
 
+	@Test  // CVE-2024-22243, CVE-2024-22259
+	void fromHttpUrlInvalidIPv6MissingClosingBracket() {
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				UriComponentsBuilder.fromHttpUrl("http://[1abc:2abc:3abc::5ABC:6abc:8080/resource"));
+	}
+
+	@Test  // CVE-2024-22243, CVE-2024-22259
+	void fromUriStringInvalidIPv6MissingClosingBracket() {
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				UriComponentsBuilder.fromUriString("http://[1abc:2abc:3abc::5ABC:6abc:8080/resource").build());
+	}
+
+	@Test  // CVE-2024-22243, CVE-2024-22259
+	void fromOriginHeaderInvalidIPv6MissingClosingBracket() {
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				UriComponentsBuilder.fromOriginHeader("http://[1abc:2abc:3abc::5ABC:6abc:8080"));
+	}
+
+	@Test  // CVE-2024-22243, CVE-2024-22259
+	void fromUriStringValidIPv6() {
+		UriComponents result = UriComponentsBuilder
+				.fromUriString("http://[1abc:2abc:3abc::5ABC:6abc]:8080/resource").build();
+		assertThat(result.getHost()).isEqualTo("[1abc:2abc:3abc::5ABC:6abc]");
+		assertThat(result.getPort()).isEqualTo(8080);
+	}
+
+	@Test  // CVE-2024-22243, CVE-2024-22259
+	void fromHttpUrlValidIPv6() {
+		UriComponents result = UriComponentsBuilder
+				.fromHttpUrl("http://[1abc:2abc:3abc::5ABC:6abc]:8080/resource").build();
+		assertThat(result.getHost()).isEqualTo("[1abc:2abc:3abc::5ABC:6abc]");
+		assertThat(result.getPort()).isEqualTo(8080);
+	}
+
+	@Test  // CVE-2024-22243, CVE-2024-22259
+	void fromOriginHeaderValidIPv6() {
+		UriComponents result = UriComponentsBuilder
+				.fromOriginHeader("http://[1abc:2abc:3abc::5ABC:6abc]:8080").build();
+		assertThat(result.getHost()).isEqualTo("[1abc:2abc:3abc::5ABC:6abc]");
+		assertThat(result.getPort()).isEqualTo(8080);
+	}
+
+	@Test  // CVE-2024-22243, CVE-2024-22259
+	void fromUriStringHttpSchemeWithoutHost() {
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				UriComponentsBuilder.fromUriString("http://:8080/resource").build());
+	}
+
+	@Test  // CVE-2024-22243, CVE-2024-22259
+	void fromHttpUrlHttpSchemeWithoutHost() {
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				UriComponentsBuilder.fromHttpUrl("http://:8080/resource"));
+	}
+
+	@Test  // CVE-2024-22243
+	void fromUriStringOpenBracketInUserInfo() {
+		UriComponents result = UriComponentsBuilder.fromUriString("http://trusted.com[@evil.com/path").build();
+		assertThat(result.getUserInfo()).isEqualTo("trusted.com[");
+		assertThat(result.getHost()).isEqualTo("evil.com");
+		assertThat(result.getPath()).isEqualTo("/path");
+	}
+
+	@Test  // CVE-2024-22243
+	void fromHttpUrlOpenBracketInUserInfo() {
+		UriComponents result = UriComponentsBuilder.fromHttpUrl("https://trusted.com[@evil.com/path").build();
+		assertThat(result.getUserInfo()).isEqualTo("trusted.com[");
+		assertThat(result.getHost()).isEqualTo("evil.com");
+		assertThat(result.getPath()).isEqualTo("/path");
+	}
+
+	@Test  // CVE-2024-22243
+	void fromUriStringOpenBracketHostWithoutClosingBracket() {
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				UriComponentsBuilder.fromUriString("http://[evil.com/path"));
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				UriComponentsBuilder.fromHttpUrl("http://[evil.com/path"));
+		assertThatIllegalArgumentException().isThrownBy(() ->
+				UriComponentsBuilder.fromOriginHeader("http://[evil.com"));
+	}
+
+	@Test  // CVE-2024-22259
+	void fromUriStringMultipleAtSignsInAuthority() {
+		UriComponents result = UriComponentsBuilder.fromUriString("http://user@trusted.com@evil.com/path").build();
+		assertThat(result.getUserInfo()).isEqualTo("user@trusted.com");
+		assertThat(result.getHost()).isEqualTo("evil.com");
+		assertThat(result.getPath()).isEqualTo("/path");
+	}
+
+	@Test  // CVE-2024-22259
+	void fromHttpUrlMultipleAtSignsInAuthority() {
+		UriComponents result = UriComponentsBuilder.fromHttpUrl("https://user@trusted.com@evil.com/path").build();
+		assertThat(result.getUserInfo()).isEqualTo("user@trusted.com");
+		assertThat(result.getHost()).isEqualTo("evil.com");
+		assertThat(result.getPath()).isEqualTo("/path");
+	}
+
 }
