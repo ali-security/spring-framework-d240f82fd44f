@@ -51,6 +51,7 @@ import org.springframework.web.util.pattern.PathPatternParser;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import java.util.Locale;
 
 /**
  * Unit tests for {@link RequestMappingHandlerMapping}.
@@ -152,7 +153,7 @@ public class RequestMappingHandlerMappingTests {
 
 
 	private RequestMappingInfo assertComposedAnnotationMapping(RequestMethod requestMethod) throws Exception {
-		String methodName = requestMethod.name().toLowerCase();
+		String methodName = requestMethod.name().toLowerCase(Locale.ROOT);
 		String path = "/" + methodName;
 
 		return assertComposedAnnotationMapping(methodName, path, requestMethod);

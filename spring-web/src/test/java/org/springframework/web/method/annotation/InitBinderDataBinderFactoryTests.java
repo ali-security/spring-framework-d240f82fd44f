@@ -18,12 +18,15 @@ package org.springframework.web.method.annotation;
 
 import java.lang.reflect.Method;
 import java.util.Collections;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 
+import org.springframework.beans.testfixture.beans.TestBean;
 import org.springframework.core.LocalVariableTableParameterNameDiscoverer;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.format.support.DefaultFormattingConversionService;
+import org.springframework.web.bind.ServletRequestParameterPropertyValues;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -116,7 +119,35 @@ public class InitBinderDataBinderFactoryTests {
 		WebDataBinder dataBinder = factory.createBinder(this.webRequest, null, "foo");
 
 		assertThat(dataBinder.getDisallowedFields()).isNotNull();
-		assertThat(dataBinder.getDisallowedFields()[0]).isEqualTo("requestParam-22");
+		assertThat(dataBinder.getDisallowedFields()[0]).isEqualTo("requestparam-22");
+	}
+
+	@Test
+	public void createBinderWithDisallowedFieldsIsLocaleIndependent() throws Exception {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			MockHttpServletRequest request = this.webRequest.getNativeRequest(MockHttpServletRequest.class);
+			request.setParameter("name", "Rod");
+			request.setParameter("jedi", "true");
+
+			TestBean target = new TestBean();
+			WebDataBinderFactory factory = createFactory("initBinderWithUpperCaseDisallowedField", WebDataBinder.class);
+			WebDataBinder dataBinder = factory.createBinder(this.webRequest, target, "testBean");
+
+			// "JEDI".toLowerCase() under tr_TR yields "jedı" (dotless "ı"), which would
+			// no longer match the submitted "jedi" parameter and let it be bound.
+			assertThat(dataBinder.getDisallowedFields()).containsExactly("jedi");
+
+			dataBinder.bind(new ServletRequestParameterPropertyValues(request));
+
+			assertThat(target.getName()).isEqualTo("Rod");
+			assertThat(target.isJedi()).as("disallowed field must not be bound").isFalse();
+			assertThat(dataBinder.getBindingResult().getSuppressedFields()).containsExactly("jedi");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 	private WebDataBinderFactory createFactory(String methodName, Class<?>... parameterTypes)
@@ -155,6 +186,11 @@ public class InitBinderDataBinderFactoryTests {
 		@InitBinder
 		public void initBinderTypeConversion(WebDataBinder dataBinder, @RequestParam int requestParam) {
 			dataBinder.setDisallowedFields("requestParam-" + requestParam);
+		}
+
+		@InitBinder
+		public void initBinderWithUpperCaseDisallowedField(WebDataBinder dataBinder) {
+			dataBinder.setDisallowedFields("JEDI");
 		}
 	}
 

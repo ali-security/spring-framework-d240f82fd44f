@@ -17,6 +17,7 @@
 package org.springframework.web.util;
 
 import java.io.UnsupportedEncodingException;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -137,6 +138,24 @@ public class UrlPathHelperTests {
 		testKeepSemicolonContent("/test;jsessionid=1234/anotherTest", "/test/anotherTest");
 		testKeepSemicolonContent("/test;jsessionid=;a=b", "/test;a=b");
 		testKeepSemicolonContent("/somethingLongerThan12;jsessionid=1234", "/somethingLongerThan12");
+	}
+
+	@Test
+	public void getRequestKeepSemicolonContentIsLocaleIndependent() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			helper.setRemoveSemicolonContent(false);
+
+			// ";JSESSIONID=".toLowerCase() under tr_TR yields ";jsessıonıd=" (dotless "ı"),
+			// so a default-Locale lower-casing would fail to detect and strip the session id.
+			testKeepSemicolonContent("/test;JSESSIONID=1234", "/test");
+			testKeepSemicolonContent("/test;JSessionId=1234;a=b", "/test;a=b");
+			testKeepSemicolonContent("/test;jsessionid=1234", "/test");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 	private void testKeepSemicolonContent(String requestUri, String expectedPath) {

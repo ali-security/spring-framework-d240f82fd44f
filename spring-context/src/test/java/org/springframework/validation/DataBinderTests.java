@@ -784,6 +784,57 @@ public class DataBinderTests {
 		assertThat(ObjectUtils.containsElement(disallowedFields, "someMap[key4]")).isTrue();
 	}
 
+	@Test
+	public void testBindingWithDisallowedFieldsIsLocaleIndependent() throws BindException {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			TestBean rod = new TestBean();
+			DataBinder binder = new DataBinder(rod);
+			// "JEDI".toLowerCase() under tr_TR yields "jedı" (dotless "ı"), which would
+			// no longer match the submitted "jedi" field and let it be bound.
+			binder.setDisallowedFields("JEDI");
+			MutablePropertyValues pvs = new MutablePropertyValues();
+			pvs.add("name", "Rod");
+			pvs.add("jedi", "true");
+
+			binder.bind(pvs);
+			binder.close();
+			assertThat(rod.getName()).isEqualTo("Rod");
+			assertThat(rod.isJedi()).as("did not change jedi").isFalse();
+			assertThat(binder.getBindingResult().getSuppressedFields()).containsExactly("jedi");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
+	}
+
+	@Test
+	public void testBindingWithDisallowedFieldsAndCapitalizedFieldNameIsLocaleIndependent() throws BindException {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			OptionalHolder holder = new OptionalHolder();
+			DataBinder binder = new DataBinder(holder);
+			binder.setConversionService(new DefaultFormattingConversionService());
+			binder.setDisallowedFields("id");
+			// "Id" resolves to the "id" property, but "Id".toLowerCase() under tr_TR
+			// yields "ıd" (dotless "ı"), which would not match the "id" pattern.
+			MutablePropertyValues pvs = new MutablePropertyValues();
+			pvs.add("Id", "1");
+			pvs.add("name", "Juergen");
+
+			binder.bind(pvs);
+			binder.close();
+			assertThat(holder.getName()).contains("Juergen");
+			assertThat(holder.getId()).as("did not change id").isNull();
+			assertThat(binder.getBindingResult().getSuppressedFields()).containsExactly("Id");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
+	}
+
 	/**
 	 * Tests for required field, both null, non-existing and empty strings.
 	 */

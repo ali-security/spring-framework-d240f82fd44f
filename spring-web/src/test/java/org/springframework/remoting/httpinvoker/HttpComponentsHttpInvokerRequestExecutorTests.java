@@ -17,13 +17,16 @@
 package org.springframework.remoting.httpinvoker;
 
 import java.io.IOException;
+import java.util.Locale;
 
+import org.apache.http.HttpResponse;
 import org.apache.http.client.HttpClient;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.methods.Configurable;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
+import org.apache.http.message.BasicHeader;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -158,6 +161,25 @@ public class HttpComponentsHttpInvokerRequestExecutorTests {
 		HttpInvokerClientConfiguration config = mockHttpInvokerClientConfiguration("https://fake-service");
 		HttpPost httpPost = executor.createHttpPost(config);
 		assertThat(httpPost.getConfig()).as("custom request config should not be set").isNull();
+	}
+
+	@Test
+	public void isGzipResponseIsLocaleIndependent() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			// "GZIP".toLowerCase() under tr_TR yields "gzıp" (dotless "ı"),
+			// so a default-Locale lower-casing would not detect the encoding.
+			HttpComponentsHttpInvokerRequestExecutor executor = new HttpComponentsHttpInvokerRequestExecutor();
+			HttpResponse response = mock(HttpResponse.class);
+			given(response.getFirstHeader("Content-Encoding"))
+					.willReturn(new BasicHeader("Content-Encoding", "GZIP"));
+
+			assertThat(executor.isGzipResponse(response)).isTrue();
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 	private HttpInvokerClientConfiguration mockHttpInvokerClientConfiguration(String serviceUrl) {

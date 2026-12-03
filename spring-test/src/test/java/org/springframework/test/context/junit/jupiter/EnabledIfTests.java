@@ -23,6 +23,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.SpringJUnitJupiterTestSuite;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
@@ -111,7 +112,7 @@ class EnabledIfTests {
 		@Test
 		@EnabledOnMac
 		void enabledIfWithSpelOsCheckInCustomComposedAnnotation() {
-			String os = System.getProperty("os.name").toLowerCase();
+			String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
 			assertThat(os).as("This test must be enabled on Mac OS").contains("mac");
 			assertThat(os).as("This test must be disabled on Windows").doesNotContain("win");
 		}

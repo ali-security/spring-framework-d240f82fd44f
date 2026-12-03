@@ -38,6 +38,7 @@ import org.springframework.web.server.adapter.ForwardedHeaderTransformer;
 import org.springframework.web.testfixture.http.server.reactive.bootstrap.HttpServer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import java.util.Locale;
 
 /**
  * Integration tests with {@code @RequestMapping} handler methods.
@@ -68,7 +69,7 @@ class RequestMappingIntegrationTests extends AbstractRequestMappingIntegrationTe
 		HttpHeaders headers = getRestTemplate().headForHeaders(url);
 		String contentType = headers.getFirst("Content-Type");
 		assertThat(contentType).isNotNull();
-		assertThat(contentType.toLowerCase()).isEqualTo("text/html;charset=utf-8");
+		assertThat(contentType.toLowerCase(Locale.ROOT)).isEqualTo("text/html;charset=utf-8");
 		assertThat(headers.getContentLength()).isEqualTo(3);
 	}
 

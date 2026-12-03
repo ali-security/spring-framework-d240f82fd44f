@@ -31,6 +31,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
+import java.util.Locale;
 
 /**
  * A {@link org.springframework.web.servlet.resource.ResourceResolver} that
@@ -146,7 +147,7 @@ public class CachingResourceResolver extends AbstractResourceResolver {
 		return Arrays.stream(StringUtils.tokenizeToStringArray(header, ","))
 				.map(token -> {
 					int index = token.indexOf(';');
-					return (index >= 0 ? token.substring(0, index) : token).trim().toLowerCase();
+					return (index >= 0 ? token.substring(0, index) : token).trim().toLowerCase(Locale.ROOT);
 				})
 				.filter(this.contentCodings::contains)
 				.sorted()

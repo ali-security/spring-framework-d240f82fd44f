@@ -35,6 +35,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MimeType;
 import org.springframework.util.MimeTypeUtils;
 import org.springframework.util.MultiValueMap;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -190,7 +191,7 @@ public class StompHeaderAccessorTests {
 
 		StompHeaderAccessor headers = StompHeaderAccessor.create(StompCommand.SUBSCRIBE, extHeaders);
 		String accountId = headers.getFirstNativeHeader("accountId");
-		headers.setNativeHeader("accountId", accountId.toLowerCase());
+		headers.setNativeHeader("accountId", accountId.toLowerCase(Locale.ROOT));
 
 		Map<String, List<String>> actual = headers.toNativeHeaderMap();
 		assertThat(actual.size()).isEqualTo(3);
