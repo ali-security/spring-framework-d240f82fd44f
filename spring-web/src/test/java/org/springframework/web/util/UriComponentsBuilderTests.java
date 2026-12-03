@@ -1275,4 +1275,80 @@ class UriComponentsBuilderTests {
 		assertThat(result.getPath()).isEqualTo("/path");
 	}
 
+	@Test  // CVE-2024-22262
+	void fromUriStringBackslashBeforeAtSignInAuthority() {
+		UriComponents result = UriComponentsBuilder.fromUriString("https://evil.com\\@trusted.com/path").build();
+		assertThat(result.getScheme()).isEqualTo("https");
+		assertThat(result.getUserInfo()).isNull();
+		assertThat(result.getHost()).isEqualTo("evil.com");
+		assertThat(result.getPort()).isEqualTo(-1);
+		assertThat(result.getPath()).isEqualTo("\\@trusted.com/path");
+	}
+
+	@Test  // CVE-2024-22262
+	void fromHttpUrlBackslashBeforeAtSignInAuthority() {
+		UriComponents result = UriComponentsBuilder.fromHttpUrl("https://evil.com\\@trusted.com/path").build();
+		assertThat(result.getScheme()).isEqualTo("https");
+		assertThat(result.getUserInfo()).isNull();
+		assertThat(result.getHost()).isEqualTo("evil.com");
+		assertThat(result.getPort()).isEqualTo(-1);
+		assertThat(result.getPath()).isEqualTo("\\@trusted.com/path");
+	}
+
+	@Test  // CVE-2024-22262
+	void fromOriginHeaderBackslashBeforeAtSignInAuthority() {
+		UriComponents result = UriComponentsBuilder.fromOriginHeader("https://evil.com\\@trusted.com").build();
+		assertThat(result.getUserInfo()).isNull();
+		assertThat(result.getHost()).isEqualTo("evil.com");
+	}
+
+	@Test  // CVE-2024-22262
+	void backslashAfterPortInAuthority() {
+		UriComponents result = UriComponentsBuilder.fromUriString("https://evil.com:443\\@trusted.com/path").build();
+		assertThat(result.getUserInfo()).isNull();
+		assertThat(result.getHost()).isEqualTo("evil.com");
+		assertThat(result.getPort()).isEqualTo(443);
+		assertThat(result.getPath()).isEqualTo("\\@trusted.com/path");
+
+		result = UriComponentsBuilder.fromHttpUrl("https://evil.com:443\\@trusted.com/path").build();
+		assertThat(result.getUserInfo()).isNull();
+		assertThat(result.getHost()).isEqualTo("evil.com");
+		assertThat(result.getPort()).isEqualTo(443);
+		assertThat(result.getPath()).isEqualTo("\\@trusted.com/path");
+	}
+
+	@Test  // CVE-2024-22262
+	void backslashInUserInfoBeforeHost() {
+		UriComponents result = UriComponentsBuilder.fromUriString("http://user\\name@trusted.com/path").build();
+		assertThat(result.getUserInfo()).isNull();
+		assertThat(result.getHost()).isEqualTo("user");
+		assertThat(result.getPath()).isEqualTo("\\name@trusted.com/path");
+
+		result = UriComponentsBuilder.fromHttpUrl("http://user\\name@trusted.com/path").build();
+		assertThat(result.getUserInfo()).isNull();
+		assertThat(result.getHost()).isEqualTo("user");
+		assertThat(result.getPath()).isEqualTo("\\name@trusted.com/path");
+	}
+
+	@Test  // CVE-2024-22262
+	void fromUriStringBackslashInScheme() {
+		UriComponents result = UriComponentsBuilder.fromUriString("https\\://evil.com/path").build();
+		assertThat(result.getScheme()).isNull();
+		assertThat(result.getHost()).isNull();
+		assertThat(result.getPath()).startsWith("https\\:");
+	}
+
+	@Test  // CVE-2024-22262
+	void backslashInPathIsPreserved() {
+		UriComponents result = UriComponentsBuilder.fromUriString("https://example.com/a\\b?q=1").build();
+		assertThat(result.getHost()).isEqualTo("example.com");
+		assertThat(result.getPath()).isEqualTo("/a\\b");
+		assertThat(result.getQuery()).isEqualTo("q=1");
+
+		result = UriComponentsBuilder.fromHttpUrl("https://example.com/a\\b?q=1").build();
+		assertThat(result.getHost()).isEqualTo("example.com");
+		assertThat(result.getPath()).isEqualTo("/a\\b");
+		assertThat(result.getQuery()).isEqualTo("q=1");
+	}
+
 }
